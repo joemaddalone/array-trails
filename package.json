@@ -1,6 +1,6 @@
 {
   "name": "array-trails",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Traverse arrays in interesting ways",
   "type": "module",
   "exports": "./index.js",

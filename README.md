@@ -15,7 +15,7 @@ npm install --save array-trails
 ## Usage
 
 ```js
-import { cycle, scan, bounce } from 'array-trails'
+import { cycle, scan, bounce, snake, spiral, diagonal, perimeter } from 'array-trails'
 ```
 
 ### cycle
@@ -115,5 +115,150 @@ bouncer.next().value.el // 'C'
 bouncer.next().value.el // 'F'
 bouncer.next().value.el // 'I'
 bouncer.next().value.el // 'F'
+// ... and so on forever.
+```
+
+## 2D trails
+
+Every 2D trail yields `{el: the element, row: index of the element's array, col: element index}`,
+runs forever, and preserves falsy cells (`0`, `false`, `''`, `null`) exactly as stored.
+Empty grids (`[]`, `[[]]`) simply produce no steps instead of throwing.
+
+`snake`, `spiral` and `diagonal` accept a `mode` of `cycle` (restart from the first cell)
+or `scan` (ping-pong back through the path). `perimeter` always cycles.
+
+### snake
+
+Traverse a two-dimensional array in boustrophedon order: the first row left-to-right, the
+next right-to-left, and so on.
+
+* `grid`
+  * this is a two-dimensional array to traverse
+* `options.axis`
+  * `row` (alternate across rows) or `col` (alternate down columns)
+  * the default is `row`
+* `options.mode`
+  * `cycle` or `scan`
+  * the default is `cycle`
+
+```js
+const iter = snake([
+  [1, 2, 3],
+  [4, 5, 6],
+  [7, 8, 9]
+])
+iter.next().value // {el: 1, row: 0, col: 0}
+iter.next().value // {el: 2, row: 0, col: 1}
+iter.next().value // {el: 3, row: 0, col: 2}
+iter.next().value // {el: 6, row: 1, col: 2}
+iter.next().value // {el: 5, row: 1, col: 1}
+iter.next().value // {el: 4, row: 1, col: 0}
+iter.next().value // {el: 7, row: 2, col: 0}
+// ... and so on forever.
+```
+
+### spiral
+
+Traverse a two-dimensional array along a rectangular spiral, walking each concentric ring
+in turn.
+
+* `grid`
+  * this is a two-dimensional array to traverse
+* `options.direction`
+  * `cw` (clockwise) or `ccw` (counter-clockwise)
+  * the default is `cw`
+* `options.inward`
+  * `true` spirals from the outer border toward the center, `false` spirals outward
+  * the default is `true`
+* `options.mode`
+  * `cycle` or `scan`
+  * the default is `cycle`
+
+```js
+const iter = spiral([
+  ['A', 'B', 'C'],
+  ['D', 'E', 'F'],
+  ['G', 'H', 'I']
+])
+iter.next().value.el // 'A'
+iter.next().value.el // 'B'
+iter.next().value.el // 'C'
+iter.next().value.el // 'F'
+iter.next().value.el // 'I'
+iter.next().value.el // 'H'
+iter.next().value.el // 'G'
+iter.next().value.el // 'D'
+iter.next().value.el // 'E'  (the center)
+iter.next().value.el // 'A'  (starts over)
+// ... and so on forever.
+```
+
+### diagonal
+
+Sweep a two-dimensional array along anti-diagonal stripes (`row + col = k`), alternating
+stripe direction for a JPEG-style zig-zag.
+
+* `grid`
+  * this is a two-dimensional array to traverse
+* `options.direction`
+  * `f` starts at the top-left corner, `r` starts at the top-right corner
+  * the default is `f`
+* `options.zigzag`
+  * `true` alternates the direction of each stripe, `false` sweeps them all the same way
+  * the default is `true`
+* `options.mode`
+  * `cycle` or `scan`
+  * the default is `cycle`
+
+```js
+const iter = diagonal([
+  [1, 2, 3],
+  [4, 5, 6],
+  [7, 8, 9]
+])
+iter.next().value.el // 1
+iter.next().value.el // 2
+iter.next().value.el // 4
+iter.next().value.el // 7
+iter.next().value.el // 5
+iter.next().value.el // 3
+iter.next().value.el // 6
+iter.next().value.el // 8
+iter.next().value.el // 9
+// ... and so on forever.
+```
+
+### perimeter
+
+Trace only the outer border (or one concentric ring) of a two-dimensional array, never
+touching interior cells.
+
+* `grid`
+  * this is a two-dimensional array to traverse
+* `options.direction`
+  * `cw` or `ccw`
+  * the default is `cw`
+* `options.ring`
+  * `0` is the outer border, `1` the next ring in, and so on
+  * the default is `0`
+* `options.startingCorner`
+  * `tl`, `tr`, `br` or `bl`
+  * the default is `tl`
+
+```js
+const iter = perimeter([
+  [1, 2, 3],
+  [4, 5, 6],
+  [7, 8, 9]
+])
+iter.next().value.el // 1
+iter.next().value.el // 2
+iter.next().value.el // 3
+iter.next().value.el // 6
+iter.next().value.el // 9
+iter.next().value.el // 8
+iter.next().value.el // 7
+iter.next().value.el // 4
+iter.next().value.el // 1  (the 5 in the middle is never visited)
 // ... and so on forever.
 ```

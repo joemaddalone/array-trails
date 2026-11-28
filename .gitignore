@@ -1,1 +1,5 @@
 /node_modules/
+.agents
+.specify
+.codegraph
+specs
