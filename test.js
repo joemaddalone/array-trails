@@ -1,5 +1,5 @@
 import assert from 'node:assert'
-import { cycle, scan, bounce, snake, spiral, diagonal, perimeter } from './index.js'
+import { cycle, scan, bounce, snake, spiral, diagonal, perimeter, parseCommand, reflect1D } from './index.js'
 
 const step = (iter) => iter.next().value
 const run = (iter, n) => Array.from({ length: n }, () => step(iter))
@@ -276,3 +276,172 @@ assert.deepStrictEqual(els(perimeter([[1, 2, 3, 4]]), 5), [1, 2, 3, 4, 1])
 assert.deepStrictEqual(els(perimeter([[1, 2, 3, 4]], { direction: 'ccw' }), 5), [1, 4, 3, 2, 1])
 assert.deepStrictEqual(els(perimeter([[1], [2], [3], [4]]), 5), [1, 2, 3, 4, 1])
 assert.deepStrictEqual(els(perimeter([[7]]), 3), [7, 7, 7])
+
+/* -------------------------------------------------------------------------- */
+/* Foundational helpers: parseCommand & reflect1D                              */
+/* -------------------------------------------------------------------------- */
+
+// parseCommand with null/undefined/invalid inputs
+assert.strictEqual(parseCommand(null), null)
+assert.strictEqual(parseCommand(undefined), null)
+assert.strictEqual(parseCommand(123), null)
+assert.strictEqual(parseCommand(true), null)
+assert.strictEqual(parseCommand('invalid'), null)
+assert.strictEqual(parseCommand({}), null)
+assert.deepStrictEqual(parseCommand('reverse'), { reverse: true })
+assert.deepStrictEqual(parseCommand('f'), { dir: 'f' })
+assert.deepStrictEqual(parseCommand('r'), { dir: 'r' })
+assert.deepStrictEqual(parseCommand({ step: 2 }), { step: 2 })
+assert.deepStrictEqual(parseCommand({ dx: 1, dy: -2 }), { dx: 1, dy: -2 })
+assert.deepStrictEqual(parseCommand({ jump: 5 }), { jump: 5 })
+assert.deepStrictEqual(parseCommand({ axis: 'col' }), { axis: 'col' })
+assert.deepStrictEqual(parseCommand({ ring: 2 }), { ring: 2 })
+
+// reflect1D edge cases
+assert.deepStrictEqual(reflect1D(0, 0, 1), { pos: 0, vel: 0 })
+assert.deepStrictEqual(reflect1D(2, 4, 0), { pos: 2, vel: 0 })
+assert.deepStrictEqual(reflect1D(3, 4, 2), { pos: 3, vel: -2 })
+assert.deepStrictEqual(reflect1D(1, 4, -2), { pos: 1, vel: 2 })
+
+/* -------------------------------------------------------------------------- */
+/* User Story 1: Configurable strides and initial velocities                   */
+/* -------------------------------------------------------------------------- */
+
+// cycle with custom step / stride (step = 2)
+const cycStep = cycle([0, 1, 2, 3, 4], { step: 2 })
+assert.deepStrictEqual(els(cycStep, 6), [0, 2, 4, 1, 3, 0])
+
+// cycle with positional 4th argument step
+const cycPos = cycle([0, 1, 2, 3, 4], 'f', 0, 2)
+assert.deepStrictEqual(els(cycPos, 6), [0, 2, 4, 1, 3, 0])
+
+// cycle with step: 0 (pause/hold position)
+const cycHold = cycle([10, 20, 30], { step: 0 })
+assert.deepStrictEqual(els(cycHold, 4), [10, 10, 10, 10])
+
+// scan with custom step / stride (step = 2)
+const scnStep = scan([0, 1, 2, 3, 4], { step: 2 })
+assert.deepStrictEqual(els(scnStep, 5), [0, 2, 4, 2, 0])
+
+// scan with positional 4th argument step
+const scnPos = scan([0, 1, 2, 3, 4], 'f', 0, 2)
+assert.deepStrictEqual(els(scnPos, 5), [0, 2, 4, 2, 0])
+
+// scan with step: 0 (pause/hold position)
+const scnHold = scan([10, 20, 30], { step: 0 })
+assert.deepStrictEqual(els(scnHold, 4), [10, 10, 10, 10])
+
+// bounce with custom initial velocity { dx: 2, dy: 1 } (knight-like moves)
+const bouncerKnight = bounce([
+  ['A', 'B', 'C', 'D'],
+  ['E', 'F', 'G', 'H'],
+  ['I', 'J', 'K', 'L']
+], { sx: 0, sy: 0, dx: 2, dy: 1 })
+assert.deepStrictEqual(step(bouncerKnight), { el: 'A', row: 0, col: 0 })
+assert.deepStrictEqual(step(bouncerKnight), { el: 'G', row: 1, col: 2 })
+
+// bounce with horizontal 1x0 sweep
+const bouncerH = bounce([
+  [1, 2, 3],
+  [4, 5, 6]
+], { sx: 0, sy: 0, dx: 1, dy: 0 })
+assert.deepStrictEqual(els(bouncerH, 5), [1, 2, 3, 2, 1])
+
+/* -------------------------------------------------------------------------- */
+/* User Story 2: Interactive runtime steering via .next(command)               */
+/* -------------------------------------------------------------------------- */
+
+// scan direction reversal via .next('reverse')
+const scnSteer = scan([10, 20, 30, 40, 50])
+assert.strictEqual(scnSteer.next().value.el, 10)
+assert.strictEqual(scnSteer.next().value.el, 20)
+assert.strictEqual(scnSteer.next().value.el, 30)
+assert.strictEqual(scnSteer.next('reverse').value.el, 20)
+assert.strictEqual(scnSteer.next().value.el, 10)
+assert.strictEqual(scnSteer.next().value.el, 20)
+
+// cycle direction reversal via .next('reverse') and .next('r')
+const cycSteer = cycle([1, 2, 3, 4, 5])
+assert.strictEqual(cycSteer.next().value.el, 1)
+assert.strictEqual(cycSteer.next().value.el, 2)
+assert.strictEqual(cycSteer.next('reverse').value.el, 1)
+assert.strictEqual(cycSteer.next().value.el, 5)
+assert.strictEqual(cycSteer.next('f').value.el, 1)
+
+// dynamic stride acceleration and pause on cycle
+const cycMod = cycle([0, 1, 2, 3, 4, 5, 6, 7])
+assert.strictEqual(cycMod.next().value.el, 0)
+assert.strictEqual(cycMod.next().value.el, 1)
+assert.strictEqual(cycMod.next({ step: 3 }).value.el, 4)
+assert.strictEqual(cycMod.next().value.el, 7)
+assert.strictEqual(cycMod.next({ step: 0 }).value.el, 7)
+assert.strictEqual(cycMod.next().value.el, 7)
+
+// position warps (teleportation) on 1D cycle and scan
+const cycWarp = cycle(['a', 'b', 'c', 'd', 'e'])
+assert.strictEqual(cycWarp.next().value.el, 'a')
+assert.strictEqual(cycWarp.next({ jump: 3 }).value.el, 'd')
+assert.strictEqual(cycWarp.next().value.el, 'e')
+
+const scnWarp = scan(['a', 'b', 'c', 'd', 'e'])
+assert.strictEqual(scnWarp.next().value.el, 'a')
+assert.strictEqual(scnWarp.next({ jump: 4 }).value.el, 'e')
+
+// live steering of 2D bounce (reversal, velocity modification, coordinate jump)
+const bouncerSteer = bounce([
+  [1, 2, 3],
+  [4, 5, 6],
+  [7, 8, 9]
+])
+assert.strictEqual(bouncerSteer.next().value.el, 1)
+assert.strictEqual(bouncerSteer.next().value.el, 5)
+// Reverse velocity
+assert.strictEqual(bouncerSteer.next('reverse').value.el, 1)
+// Jump to (2, 1) -> 8
+assert.deepStrictEqual(bouncerSteer.next({ jump: { row: 2, col: 1 } }).value, { el: 8, row: 2, col: 1 })
+
+// Malformed commands resilience and falsy preservation across jumps
+const falsyIter = cycle([0, false, '', null, undefined])
+assert.strictEqual(falsyIter.next().value.el, 0)
+assert.strictEqual(falsyIter.next('invalid_garbage').value.el, false)
+assert.strictEqual(falsyIter.next({ invalid: true }).value.el, '')
+assert.strictEqual(falsyIter.next(null).value.el, null)
+assert.strictEqual(falsyIter.next(undefined).value.el, undefined)
+assert.strictEqual(falsyIter.next({ jump: 0 }).value.el, 0)
+assert.strictEqual(falsyIter.next({ jump: 1 }).value.el, false)
+assert.strictEqual(falsyIter.next({ jump: 3 }).value.el, null)
+
+/* -------------------------------------------------------------------------- */
+/* User Story 3: Geometric 2D Grid Trails Steering                             */
+/* -------------------------------------------------------------------------- */
+
+// snake runtime steering: axis switch and coordinate jump
+const snakeSteer = snake(grid3)
+assert.deepStrictEqual(step(snakeSteer), { el: 1, row: 0, col: 0 })
+assert.deepStrictEqual(step(snakeSteer), { el: 2, row: 0, col: 1 })
+// Switch axis to col-major
+const snakeCol = snakeSteer.next({ axis: 'col' }).value
+assert.strictEqual(typeof snakeCol.el, 'number')
+// Jump to (row: 2, col: 2) -> 9
+assert.deepStrictEqual(snakeSteer.next({ jump: { row: 2, col: 2 } }).value, { el: 9, row: 2, col: 2 })
+
+// spiral runtime steering: inward/outward reversal
+const spiralSteer = spiral(abc)
+assert.strictEqual(spiralSteer.next().value.el, 'A')
+assert.strictEqual(spiralSteer.next().value.el, 'B')
+assert.strictEqual(spiralSteer.next('reverse').value.el, 'C')
+
+// diagonal runtime steering: reversal
+const diagSteer = diagonal(grid3)
+assert.strictEqual(diagSteer.next().value.el, 1)
+assert.strictEqual(diagSteer.next().value.el, 2)
+assert.strictEqual(typeof diagSteer.next('reverse').value.el, 'number')
+
+// perimeter runtime steering: ring hopping and direction reversal
+const perimSteer = perimeter(five)
+assert.strictEqual(perimSteer.next().value.el, 1)
+assert.strictEqual(perimSteer.next().value.el, 2)
+// Hop to inner ring (ring 1)
+assert.strictEqual(perimSteer.next({ ring: 1 }).value.el, 7)
+// Reverse perimeter direction
+assert.strictEqual(typeof perimSteer.next('reverse').value.el, 'number')

@@ -1,87 +1,248 @@
 /**
- * @param  {array} arr
- * @param  {string} dir="f"
- * @param  {number} si=0
+ * Parse an incoming steering command (string shorthand or object).
+ * Returns null if no valid command was provided.
+ * @param  {any} cmd
+ * @return {object|null}
  */
-export const scan = function * (arr, dir = 'f', startingIndex = 0) {
-  const end = arr.length - 1
-  let index = dir === 'f' ? -1 : end + 1
-  if (startingIndex !== null) {
-    if (dir === 'f') {
-      index = startingIndex - 1
-    } else {
-      index = startingIndex + 1
-    }
+export const parseCommand = (cmd) => {
+  if (!cmd) return null
+  if (typeof cmd === 'string') {
+    if (cmd === 'reverse') return { reverse: true }
+    if (cmd === 'f' || cmd === 'r') return { dir: cmd }
+    return null
   }
+  if (typeof cmd === 'object') {
+    const res = {}
+    if (cmd.reverse === true) res.reverse = true
+    if (cmd.dir === 'f' || cmd.dir === 'r') res.dir = cmd.dir
+    if (typeof cmd.step === 'number' && !Number.isNaN(cmd.step)) res.step = cmd.step
+    if (typeof cmd.dx === 'number' && !Number.isNaN(cmd.dx)) res.dx = cmd.dx
+    if (typeof cmd.dy === 'number' && !Number.isNaN(cmd.dy)) res.dy = cmd.dy
+    if (cmd.axis === 'row' || cmd.axis === 'col') res.axis = cmd.axis
+    if (typeof cmd.ring === 'number' && !Number.isNaN(cmd.ring)) res.ring = cmd.ring
+    if (cmd.jump !== undefined && cmd.jump !== null) res.jump = cmd.jump
+    return Object.keys(res).length > 0 ? res : null
+  }
+  return null
+}
 
-  while (true) {
-    if (dir === 'f') {
-      if (index !== end) {
-        index++
-      } else {
-        dir = 'r'
-        index--
-      }
-    } else {
-      if (index !== 0) {
-        index--
-      } else {
-        dir = 'f'
-        index++
-      }
-    }
-    yield { el: arr[index], col: index }
+/**
+ * Fold/reflect a 1D coordinate within [0, max] with boundary bounces.
+ * @param  {number} pos
+ * @param  {number} max
+ * @param  {number} vel
+ * @return {{pos: number, vel: number}}
+ */
+export const reflect1D = (pos, max, vel) => {
+  if (max <= 0) return { pos: 0, vel: 0 }
+  if (vel === 0) return { pos: Math.max(0, Math.min(max, pos)), vel: 0 }
+  const period = 2 * max
+  const target = pos + vel
+  const m = ((target % period) + period) % period
+  if (m <= max) {
+    let v = vel
+    if (m === max && vel > 0) v = -vel
+    else if (m === 0 && vel < 0) v = -vel
+    return { pos: m, vel: v }
+  } else {
+    return { pos: period - m, vel: -vel }
   }
 }
+
 /**
+ * Read a cell without coercing falsy values (no `|| default`).
+ * @param  {array} grid
+ * @param  {number} row
+ * @param  {number} col
+ */
+const getCell = (grid, row, col) => grid?.[row]?.[col]
+
+/**
+ * Iterate through any flat array in a continuous cycle with configurable stride
+ * and live runtime steering via .next(command).
  * @param  {array} arr
- * @param  {number} sx
+ * @param  {string|object} dirOrOptions="f"
+ * @param  {number} startingIndex=0
+ * @param  {number} stepParam=1
+ */
+export const cycle = function * (arr, dirOrOptions = 'f', startingIndex = 0, stepParam = 1) {
+  if (!Array.isArray(arr) || arr.length === 0) return
+  let dir = 'f'
+  let step = 1
+  let index = null
+
+  if (typeof dirOrOptions === 'object' && dirOrOptions !== null) {
+    dir = dirOrOptions.dir || 'f'
+    index = dirOrOptions.startingIndex ?? null
+    step = typeof dirOrOptions.step === 'number' ? dirOrOptions.step : 1
+  } else {
+    dir = dirOrOptions || 'f'
+    index = typeof startingIndex === 'number' ? startingIndex : null
+    step = typeof stepParam === 'number' ? stepParam : 1
+  }
+
+  const len = arr.length
+  let currentIndex = index !== null ? Math.max(0, Math.min(len - 1, index)) : 0
+  let isFirst = true
+  let cmd
+
+  while (true) {
+    if (cmd !== undefined && cmd !== null) {
+      const parsed = parseCommand(cmd)
+      if (parsed) {
+        if (parsed.reverse) dir = dir === 'f' ? 'r' : 'f'
+        if (parsed.dir) dir = parsed.dir
+        if (parsed.step !== undefined) step = parsed.step
+        if (parsed.jump !== undefined && typeof parsed.jump === 'number') {
+          currentIndex = Math.max(0, Math.min(len - 1, parsed.jump))
+          isFirst = true
+        }
+      }
+    }
+
+    if (!isFirst) {
+      if (step !== 0) {
+        const effStep = dir === 'f' ? step : -step
+        currentIndex = (((currentIndex + effStep) % len) + len) % len
+      }
+    } else {
+      isFirst = false
+    }
+
+    cmd = yield { el: arr[currentIndex], col: currentIndex }
+  }
+}
+
+/**
+ * Iterate through any flat array in a ping-pong scan with configurable stride
+ * and live runtime steering via .next(command).
+ * @param  {array} arr
+ * @param  {string|object} dirOrOptions="f"
+ * @param  {number} startingIndex=0
+ * @param  {number} stepParam=1
+ */
+export const scan = function * (arr, dirOrOptions = 'f', startingIndex = 0, stepParam = 1) {
+  if (!Array.isArray(arr) || arr.length === 0) return
+  let dir = 'f'
+  let step = 1
+  let index = null
+
+  if (typeof dirOrOptions === 'object' && dirOrOptions !== null) {
+    dir = dirOrOptions.dir || 'f'
+    index = dirOrOptions.startingIndex ?? null
+    step = typeof dirOrOptions.step === 'number' ? dirOrOptions.step : 1
+  } else {
+    dir = dirOrOptions || 'f'
+    index = typeof startingIndex === 'number' ? startingIndex : null
+    step = typeof stepParam === 'number' ? stepParam : 1
+  }
+
+  const end = arr.length - 1
+  let currentIndex = index !== null ? Math.max(0, Math.min(end, index)) : (dir === 'f' ? 0 : end)
+  let isFirst = true
+  let cmd
+
+  while (true) {
+    if (cmd !== undefined && cmd !== null) {
+      const parsed = parseCommand(cmd)
+      if (parsed) {
+        if (parsed.reverse) dir = dir === 'f' ? 'r' : 'f'
+        if (parsed.dir) dir = parsed.dir
+        if (parsed.step !== undefined) step = parsed.step
+        if (parsed.jump !== undefined && typeof parsed.jump === 'number') {
+          currentIndex = Math.max(0, Math.min(end, parsed.jump))
+          isFirst = true
+        }
+      }
+    }
+
+    if (!isFirst) {
+      if (step !== 0 && end > 0) {
+        const vel = dir === 'f' ? step : -step
+        const reflected = reflect1D(currentIndex, end, vel)
+        currentIndex = reflected.pos
+        dir = reflected.vel >= 0 ? 'f' : 'r'
+      }
+    } else {
+      isFirst = false
+    }
+
+    cmd = yield { el: arr[currentIndex], col: currentIndex }
+  }
+}
+
+/**
+ * Iterate through any 2D grid in a bouncing trajectory with configurable velocity vectors
+ * and live runtime steering via .next(command).
+ * @param  {array} arr
+ * @param  {number|object} sxOrOptions
  * @param  {number} sy
  * @param  {number} initMx=1
  * @param  {number} initMy=1
  */
-export const bounce = function * (arr, sx, sy) {
-  let mx = 1
-  let my = 1
-  // // Because the first yield adds mx/my we reduce sx/sy by mx/my.
-  let x = sx ? sx - 1 : -1
-  let y = sy ? sy - 1 : -1
-  const w = arr.length - 1
-  const h = (arr[0] && arr[0].length - 1) || 0
-  while (true) {
-    if (mx + x > w || mx + x < 0) {
-      mx *= -1
-    }
-    if (my + y > h || my + y < 0) {
-      my *= -1
-    }
-    x = x + mx
-    y = y + my
-    yield { el: arr?.[x]?.[y] || 0, row: x, col: y }
+export const bounce = function * (arr, sxOrOptions, sy, initMx = 1, initMy = 1) {
+  const rows = Array.isArray(arr) ? arr.length : 0
+  const cols = rows > 0 && Array.isArray(arr[0]) ? arr[0].length : 0
+  if (rows === 0 || cols === 0) return
+
+  let startRow = 0
+  let startCol = 0
+  let dy = 1
+  let dx = 1
+
+  if (typeof sxOrOptions === 'object' && sxOrOptions !== null) {
+    startRow = typeof sxOrOptions.sy === 'number' ? sxOrOptions.sy : 0
+    startCol = typeof sxOrOptions.sx === 'number' ? sxOrOptions.sx : 0
+    dy = typeof sxOrOptions.dy === 'number' ? sxOrOptions.dy : 1
+    dx = typeof sxOrOptions.dx === 'number' ? sxOrOptions.dx : 1
+  } else {
+    startRow = typeof sxOrOptions === 'number' ? sxOrOptions : 0
+    startCol = typeof sy === 'number' ? sy : 0
+    dy = typeof initMx === 'number' ? initMx : 1
+    dx = typeof initMy === 'number' ? initMy : 1
   }
-}
-/**
- * @param  {array} arr
- * @param  {string} d="f"
- * @param  {number} si
- */
-export const cycle = function * (arr, d = 'f', startingIndex = 0) {
-  let index = startingIndex ? startingIndex - 1 : -1
-  const dir = d || 'f'
-  const w = arr.length - 1
+
+  const maxRow = rows - 1
+  const maxCol = cols - 1
+  let curRow = Math.max(0, Math.min(maxRow, startRow))
+  let curCol = Math.max(0, Math.min(maxCol, startCol))
+  let isFirst = true
+  let cmd
+
   while (true) {
-    if (dir === 'f') {
-      if (index === w) {
-        index = -1
+    if (cmd !== undefined && cmd !== null) {
+      const parsed = parseCommand(cmd)
+      if (parsed) {
+        if (parsed.reverse) {
+          dx = -dx
+          dy = -dy
+        }
+        if (parsed.dx !== undefined) dx = parsed.dx
+        if (parsed.dy !== undefined) dy = parsed.dy
+        if (parsed.jump !== undefined && typeof parsed.jump === 'object' && parsed.jump !== null) {
+          if (typeof parsed.jump.row === 'number') curRow = Math.max(0, Math.min(maxRow, parsed.jump.row))
+          if (typeof parsed.jump.col === 'number') curCol = Math.max(0, Math.min(maxCol, parsed.jump.col))
+          isFirst = true
+        }
       }
-      index++
-    } else {
-      if (index <= 0) {
-        index = w + 1
-      }
-      index--
     }
-    yield { el: arr[index], col: index }
+
+    if (!isFirst) {
+      if (maxRow > 0 && dy !== 0) {
+        const refRow = reflect1D(curRow, maxRow, dy)
+        curRow = refRow.pos
+        dy = refRow.vel
+      }
+      if (maxCol > 0 && dx !== 0) {
+        const refCol = reflect1D(curCol, maxCol, dx)
+        curCol = refCol.pos
+        dx = refCol.vel
+      }
+    } else {
+      isFirst = false
+    }
+
+    cmd = yield { el: getCell(arr, curRow, curCol), row: curRow, col: curCol }
   }
 }
 
@@ -99,14 +260,6 @@ const getGridDimensions = (grid) => {
   const cols = rows > 0 && Array.isArray(grid[0]) ? grid[0].length : 0
   return { rows, cols }
 }
-
-/**
- * Read a cell without coercing falsy values (no `|| default`).
- * @param  {array} grid
- * @param  {number} row
- * @param  {number} col
- */
-const getCell = (grid, row, col) => grid?.[row]?.[col]
 
 /**
  * Build the concentric rings of a grid, outermost first, each with the
@@ -212,67 +365,112 @@ const resolveIndex = (step, total, period, mode) => {
 }
 
 /**
- * Traverse a 2D array in boustrophedon (snake) order.
+ * Traverse a 2D array in boustrophedon (snake) order with live steering.
  * @param  {array} grid
  * @param  {object} options
  * @param  {string} options.axis="row" - "row" for row-major, "col" for column-major
  * @param  {string} options.mode="cycle" - "cycle" restarts, "scan" ping-pongs
+ * @param  {number} options.step=1
  */
-export const snake = function * (grid, { axis = 'row', mode = 'cycle' } = {}) {
+export const snake = function * (grid, { axis = 'row', mode = 'cycle', step: initialStep = 1 } = {}) {
   const { rows, cols } = getGridDimensions(grid)
   if (rows === 0 || cols === 0) return
-  const byColumn = axis === 'col'
-  const minor = byColumn ? rows : cols
-  const total = (byColumn ? cols : rows) * minor
-  const period = total > 1 ? 2 * total - 2 : 1
+  let currentAxis = axis
+  let currentMode = mode
+  let stepStride = typeof initialStep === 'number' ? initialStep : 1
   let step = 0
+  let cmd
+
   while (true) {
-    const index = resolveIndex(step++, total, period, mode)
+    if (cmd !== undefined && cmd !== null) {
+      const parsed = parseCommand(cmd)
+      if (parsed) {
+        if (parsed.reverse) currentMode = currentMode === 'cycle' ? 'scan' : 'cycle'
+        if (parsed.axis) currentAxis = parsed.axis
+        if (parsed.step !== undefined) stepStride = parsed.step
+        if (parsed.jump && typeof parsed.jump === 'object') {
+          const jRow = Math.max(0, Math.min(rows - 1, parsed.jump.row ?? 0))
+          const jCol = Math.max(0, Math.min(cols - 1, parsed.jump.col ?? 0))
+          const byCol = currentAxis === 'col'
+          const minor = byCol ? rows : cols
+          const outer = byCol ? jCol : jRow
+          const inner = byCol ? jRow : jCol
+          const inIdx = outer % 2 === 1 ? minor - 1 - inner : inner
+          step = outer * minor + inIdx
+        }
+      }
+    }
+
+    const byColumn = currentAxis === 'col'
+    const minor = byColumn ? rows : cols
+    const total = (byColumn ? cols : rows) * minor
+    const period = total > 1 ? 2 * total - 2 : 1
+
+    const index = resolveIndex(step, total, period, currentMode)
     const outer = Math.floor(index / minor)
     const inner = outer % 2 === 1 ? minor - 1 - (index % minor) : index % minor
     const row = byColumn ? inner : outer
     const col = byColumn ? outer : inner
-    yield { el: getCell(grid, row, col), row, col }
+
+    cmd = yield { el: getCell(grid, row, col), row, col }
+    step += stepStride
   }
 }
 
 /**
- * Traverse a 2D array along a rectangular spiral.
+ * Traverse a 2D array along a rectangular spiral with live steering.
  * @param  {array} grid
  * @param  {object} options
  * @param  {string} options.direction="cw" - "cw" or "ccw"
  * @param  {boolean} options.inward=true - "true" spirals in, "false" spirals out
  * @param  {string} options.mode="cycle" - "cycle" restarts, "scan" ping-pongs
+ * @param  {number} options.step=1
  */
-export const spiral = function * (grid, { direction = 'cw', inward = true, mode = 'cycle' } = {}) {
+export const spiral = function * (grid, { direction = 'cw', inward = true, mode = 'cycle', step: initialStep = 1 } = {}) {
   const { rows, cols } = getGridDimensions(grid)
   if (rows === 0 || cols === 0) return
   const rings = buildRings(rows, cols)
   const last = rings[rings.length - 1]
   const total = last.start + last.count
   const period = total > 1 ? 2 * total - 2 : 1
-  // An outward spiral is the reverse of an inward spiral rotating the other
-  // way, which keeps every step adjacent to the previous one.
-  const clockwise = inward ? direction !== 'ccw' : direction === 'ccw'
+  let currentInward = inward
+  let currentDir = direction
+  const currentMode = mode
+  let stepStride = typeof initialStep === 'number' ? initialStep : 1
   let step = 0
+  let cmd
+
   while (true) {
-    let index = resolveIndex(step++, total, period, mode)
-    if (!inward) index = total - 1 - index
+    if (cmd !== undefined && cmd !== null) {
+      const parsed = parseCommand(cmd)
+      if (parsed) {
+        if (parsed.reverse) currentInward = !currentInward
+        if (parsed.dir === 'cw' || parsed.dir === 'ccw') currentDir = parsed.dir
+        if (parsed.step !== undefined) stepStride = parsed.step
+      }
+    }
+
+    const clockwise = currentInward ? currentDir !== 'ccw' : currentDir === 'ccw'
+    let index = resolveIndex(step, total, period, currentMode)
+    if (!currentInward) index = total - 1 - index
     const ring = findRing(rings, index)
     const { row, col } = ringCell(ring, index - ring.start, clockwise)
-    yield { el: getCell(grid, row, col), row, col }
+
+    cmd = yield { el: getCell(grid, row, col), row, col }
+    step += stepStride
   }
 }
 
 /**
- * Traverse a 2D array along diagonal (anti-diagonal stripe) sweeps.
+ * Traverse a 2D array along diagonal (anti-diagonal stripe) sweeps with live steering.
  * @param  {array} grid
  * @param  {object} options
  * @param  {string} options.direction="f" - "f" starts top-left, "r" starts top-right
  * @param  {boolean} options.zigzag=true - alternate stripe direction
  * @param  {string} options.mode="cycle" - "cycle" restarts, "scan" ping-pongs
+ * @param  {number} options.step=1
  */
-export const diagonal = function * (grid, { direction = 'f', zigzag = true, mode = 'cycle' } = {}) {
+export const diagonal = function * (grid, { direction = 'f', zigzag = true, mode = 'cycle', step: initialStep = 1 } = {}) {
   const { rows, cols } = getGridDimensions(grid)
   if (rows === 0 || cols === 0) return
   const stripeCount = rows + cols - 1
@@ -288,9 +486,21 @@ export const diagonal = function * (grid, { direction = 'f', zigzag = true, mode
   }
   const total = start
   const period = total > 1 ? 2 * total - 2 : 1
+  let currentMode = mode
+  let stepStride = typeof initialStep === 'number' ? initialStep : 1
   let step = 0
+  let cmd
+
   while (true) {
-    const index = resolveIndex(step++, total, period, mode)
+    if (cmd !== undefined && cmd !== null) {
+      const parsed = parseCommand(cmd)
+      if (parsed) {
+        if (parsed.reverse) currentMode = currentMode === 'cycle' ? 'scan' : 'cycle'
+        if (parsed.step !== undefined) stepStride = parsed.step
+      }
+    }
+
+    const index = resolveIndex(step, total, period, currentMode)
     let i = 0
     while (i < stripes.length - 1 && index >= stripes[i].start + stripes[i].size) {
       i++
@@ -301,25 +511,33 @@ export const diagonal = function * (grid, { direction = 'f', zigzag = true, mode
       ? stripe.lo + offset
       : stripe.lo + stripe.size - 1 - offset
     const col = stripe.s - row
-    yield { el: getCell(grid, row, col), row, col }
+
+    cmd = yield { el: getCell(grid, row, col), row, col }
+    step += stepStride
   }
 }
 
 /**
- * Traverse the perimeter or a concentric ring of a 2D array.
+ * Traverse the perimeter or a concentric ring of a 2D array with live steering.
  * @param  {array} grid
  * @param  {object} options
  * @param  {string} options.direction="cw" - "cw" or "ccw"
  * @param  {number} options.ring=0 - 0 is the outer border, 1 the next ring in
  * @param  {string} options.startingCorner="tl" - "tl", "tr", "br" or "bl"
+ * @param  {number} options.step=1
  */
-export const perimeter = function * (grid, { direction = 'cw', ring = 0, startingCorner = 'tl' } = {}) {
+export const perimeter = function * (grid, { direction = 'cw', ring = 0, startingCorner = 'tl', step: initialStep = 1 } = {}) {
   const { rows, cols } = getGridDimensions(grid)
   if (rows === 0 || cols === 0) return
   const rings = buildRings(rows, cols)
   if (!Number.isInteger(ring) || ring < 0 || ring >= rings.length) return
-  const target = rings[ring]
-  const clockwise = direction !== 'ccw'
+
+  let currentRingIdx = ring
+  const currentDir = direction
+  let stepStride = typeof initialStep === 'number' ? initialStep : 1
+  let target = rings[currentRingIdx]
+  let clockwise = currentDir !== 'ccw'
+
   const corners = {
     tl: { row: target.top, col: target.left },
     tr: { row: target.top, col: target.right },
@@ -335,9 +553,26 @@ export const perimeter = function * (grid, { direction = 'cw', ring = 0, startin
       break
     }
   }
+
+  let cmd
   while (true) {
+    if (cmd !== undefined && cmd !== null) {
+      const parsed = parseCommand(cmd)
+      if (parsed) {
+        if (parsed.reverse) {
+          clockwise = !clockwise
+        }
+        if (typeof parsed.ring === 'number' && Number.isInteger(parsed.ring) && parsed.ring >= 0 && parsed.ring < rings.length) {
+          currentRingIdx = parsed.ring
+          target = rings[currentRingIdx]
+          index = 0
+        }
+        if (parsed.step !== undefined) stepStride = parsed.step
+      }
+    }
+
     const { row, col } = ringCell(target, index, clockwise)
-    yield { el: getCell(grid, row, col), row, col }
-    index = (index + 1) % target.count
+    cmd = yield { el: getCell(grid, row, col), row, col }
+    index = (((index + stepStride) % target.count) + target.count) % target.count
   }
 }
