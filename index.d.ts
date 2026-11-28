@@ -156,3 +156,39 @@ export function perimeter<T>(
   grid: readonly (readonly T[])[],
   options?: PerimeterOptions
 ): Generator<TrailStep2D<T>, void, GeometricSteerCommand2D>;
+
+/**
+ * Limit any trail or iterable to at most `n` steps, completing cleanly with
+ * `done: true`. `.next(command)` is forwarded to the wrapped trail.
+ */
+export function take<T, TNext = unknown>(
+  trail: Iterable<T> | Iterator<T>,
+  n: number
+): Generator<T, void, TNext>;
+
+/**
+ * Yield steps from any trail until `predicate(step, index)` is truthy.
+ * `.next(command)` is forwarded to the wrapped trail.
+ */
+export function until<T, TNext = unknown>(
+  trail: Iterable<T> | Iterator<T>,
+  predicate: (step: T, index: number) => boolean
+): Generator<T, void, TNext>;
+
+/**
+ * Wrap any trail so each step yields a sliding window of the most recent steps,
+ * newest first (`[head, ...tail]`).
+ */
+export function ribbon<T, TNext = unknown>(
+  trail: Iterable<T> | Iterator<T>,
+  length?: number
+): Generator<T[], void, TNext>;
+
+/**
+ * Pair two 1D trails to traverse a 2D grid, yielding `{ el, row, col }`.
+ */
+export function compose2D<T, TNext = unknown>(
+  grid: readonly (readonly T[])[],
+  rowTrail: Iterable<{ col?: number; row?: number } | number> | Iterator<{ col?: number; row?: number } | number>,
+  colTrail: Iterable<{ col?: number; row?: number } | number> | Iterator<{ col?: number; row?: number } | number>
+): Generator<TrailStep2D<T>, void, TNext>;

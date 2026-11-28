@@ -15,7 +15,7 @@ npm install --save array-trails
 ## Usage
 
 ```js
-import { cycle, scan, bounce, snake, spiral, diagonal, perimeter } from 'array-trails'
+import { cycle, scan, bounce, snake, spiral, diagonal, perimeter, take, until, ribbon, compose2D } from 'array-trails'
 ```
 
 ### cycle
@@ -314,4 +314,103 @@ iter.next().value.el // 7
 iter.next().value.el // 4
 iter.next().value.el // 1  (the 5 in the middle is never visited)
 // ... and so on forever.
+```
+
+## Combinators
+
+Because every trail is a standard ES generator, a few combinators multiply what every
+traversal does without changing any trail function. All of them accept any iterable
+(generators, arrays, custom iterables), forward `.next(command)` to the wrapped trail,
+and preserve falsy values (`0`, `false`, `''`, `null`, `undefined`) exactly.
+
+### take
+
+Bound any trail to at most `n` steps, so it is safe to spread or iterate with `for...of`.
+
+* `trail`
+  * any iterable or trail generator
+* `n`
+  * maximum number of steps; completes immediately when `n <= 0`
+
+```js
+import { scan, take } from 'array-trails'
+
+// Every trail runs forever, so bound it before spreading:
+const steps = [...take(scan([10, 20, 30]), 6)]
+steps.map((s) => s.el) // [10, 20, 30, 20, 10, 20]
+
+take(scan([1, 2, 3]), 0).next().done // true
+```
+
+### until
+
+Stop any trail once `predicate(step, index)` is truthy. The matching step is not yielded.
+
+* `trail`
+  * any iterable or trail generator
+* `predicate`
+  * `(step, index) => boolean`
+
+```js
+import { cycle, until } from 'array-trails'
+
+const steps = [...until(cycle([1, 2, 3, 4]), (s) => s.el === 3)]
+steps.map((s) => s.el) // [1, 2]
+```
+
+### ribbon
+
+Turn single-point steps into a sliding comet tail. Each step yields an array of the most
+recent steps, newest first (`[head, ...tail]`), growing from 1 point up to `length`.
+
+* `trail`
+  * any iterable or trail generator
+* `length`
+  * window capacity (default `1`; values below 1 are treated as 1)
+
+```js
+import { cycle, ribbon } from 'array-trails'
+
+const comet = ribbon(cycle([1, 2, 3, 4]), 3)
+comet.next().value.map((s) => s.el) // [1]
+comet.next().value.map((s) => s.el) // [2, 1]
+comet.next().value.map((s) => s.el) // [3, 2, 1]
+comet.next().value.map((s) => s.el) // [4, 3, 2]
+comet.next().value.map((s) => s.el) // [1, 4, 3]
+```
+
+Each yielded array is a fresh shallow copy, so mutating it never affects the trail history.
+
+### compose2D
+
+Pair any two 1D trails to drive the rows and columns of a 2D grid, synthesizing
+Lissajous-like curves and custom 2D paths from orthogonal rhythms.
+
+* `grid`
+  * two-dimensional array to traverse
+* `rowTrail`
+  * 1D trail (or iterable of numbers) supplying row coordinates
+* `colTrail`
+  * 1D trail (or iterable of numbers) supplying column coordinates
+
+Coordinates come from a number, or from `.row` / `.col` on a step object, and are clamped
+into the grid. A command passed to `compose2D` is forwarded to both trails, or split per
+axis when it names one (`{ row: 'reverse' }`, `{ col: { step: 2 } }`).
+
+```js
+import { scan, cycle, compose2D } from 'array-trails'
+
+const grid = [
+  ['A', 'B', 'C'],
+  ['D', 'E', 'F'],
+  ['G', 'H', 'I']
+]
+
+// Rows ping-pong, columns cycle: a closed 2D figure.
+const curve = compose2D(grid, scan([0, 1, 2]), cycle([0, 1, 2]))
+curve.next().value // {el: 'A', row: 0, col: 0}
+curve.next().value // {el: 'E', row: 1, col: 1}
+curve.next().value // {el: 'I', row: 2, col: 2}
+curve.next().value // {el: 'D', row: 1, col: 0}
+curve.next({ row: 'reverse' }).value // only the row trail reverses
 ```

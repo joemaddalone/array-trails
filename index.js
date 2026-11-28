@@ -576,3 +576,149 @@ export const perimeter = function * (grid, { direction = 'cw', ring = 0, startin
     index = (((index + stepStride) % target.count) + target.count) % target.count
   }
 }
+
+/* -------------------------------------------------------------------------- */
+/* Combinator helpers                                                          */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Normalize any trail (generator, iterator, or iterable) into an iterator.
+ * @param  {any} trail
+ * @return {object|null} an iterator, or null when the input cannot be iterated
+ */
+const toIterator = (trail) => {
+  if (trail === null || trail === undefined) return null
+  if (typeof trail.next === 'function') return trail
+  if (typeof trail[Symbol.iterator] === 'function') return trail[Symbol.iterator]()
+  return null
+}
+
+/**
+ * Resolve a numeric coordinate from a number or a step object.
+ * @param  {any} value value yielded by a trail
+ * @param  {string} primary preferred key ("row" or "col")
+ */
+const coordOf = (value, primary) => {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : 0
+  if (value === null || typeof value !== 'object') return 0
+  const preferred = value[primary]
+  if (typeof preferred === 'number' && Number.isFinite(preferred)) return preferred
+  const other = value[primary === 'row' ? 'col' : 'row']
+  if (typeof other === 'number' && Number.isFinite(other)) return other
+  return 0
+}
+
+/**
+ * Clamp a coordinate into [0, max].
+ * @param  {number} value
+ * @param  {number} max
+ */
+const clampCoord = (value, max) => {
+  if (!Number.isFinite(value)) return 0
+  return Math.max(0, Math.min(max, Math.trunc(value)))
+}
+
+/* -------------------------------------------------------------------------- */
+/* Combinators                                                                 */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Limit any trail to at most `n` steps, completing cleanly with done: true.
+ * Supplies of `.next(command)` are forwarded to the wrapped trail.
+ * @param  {any} trail any iterable or iterator
+ * @param  {number} n maximum number of steps (completes immediately when n <= 0)
+ */
+export const take = function * (trail, n) {
+  const iter = toIterator(trail)
+  const limit = Number.isFinite(n) ? Math.floor(n) : 0
+  if (iter === null || limit <= 0) return
+  let cmd
+  let taken = 0
+  while (taken < limit) {
+    const { value, done } = iter.next(cmd)
+    if (done) return
+    taken++
+    cmd = yield value
+  }
+}
+
+/**
+ * Yield steps from any trail until `predicate(step, index)` is truthy.
+ * Supplies of `.next(command)` are forwarded to the wrapped trail.
+ * @param  {any} trail any iterable or iterator
+ * @param  {function} predicate (step, index) => boolean
+ */
+export const until = function * (trail, predicate) {
+  const iter = toIterator(trail)
+  if (iter === null) return
+  const test = typeof predicate === 'function' ? predicate : null
+  let cmd
+  let index = 0
+  while (true) {
+    const { value, done } = iter.next(cmd)
+    if (done) return
+    if (test !== null && test(value, index)) return
+    index++
+    cmd = yield value
+  }
+}
+
+/**
+ * Wrap any trail so each step yields a sliding window of the most recent
+ * steps, newest first (`[head, ...tail]`).
+ * Supplies of `.next(command)` are forwarded to the wrapped trail.
+ * @param  {any} trail any iterable or iterator
+ * @param  {number} length sliding window capacity (minimum 1)
+ */
+export const ribbon = function * (trail, length = 1) {
+  const iter = toIterator(trail)
+  if (iter === null) return
+  let capacity = Number.isFinite(length) ? Math.floor(length) : 1
+  if (capacity < 1) capacity = 1
+  const history = []
+  let cmd
+  while (true) {
+    const { value, done } = iter.next(cmd)
+    if (done) return
+    history.unshift(value)
+    if (history.length > capacity) history.pop()
+    cmd = yield history.slice()
+  }
+}
+
+/**
+ * Pair two 1D trails to traverse a 2D grid, yielding `{ el, row, col }`.
+ * A command is forwarded to both trails, or split when it carries `row` /
+ * `col` members (e.g. `{ row: 'reverse' }`).
+ * @param  {array} grid two-dimensional array to traverse
+ * @param  {any} rowTrail 1D trail (or iterable of numbers) driving rows
+ * @param  {any} colTrail 1D trail (or iterable of numbers) driving columns
+ */
+export const compose2D = function * (grid, rowTrail, colTrail) {
+  const { rows, cols } = getGridDimensions(grid)
+  if (rows === 0 || cols === 0) return
+  const rowIter = toIterator(rowTrail)
+  const colIter = toIterator(colTrail)
+  if (rowIter === null || colIter === null) return
+  const maxRow = rows - 1
+  const maxCol = cols - 1
+  let rowCmd
+  let colCmd
+  while (true) {
+    const rowStep = rowIter.next(rowCmd)
+    const colStep = colIter.next(colCmd)
+    if (rowStep.done || colStep.done) return
+    const row = clampCoord(coordOf(rowStep.value, 'row'), maxRow)
+    const col = clampCoord(coordOf(colStep.value, 'col'), maxCol)
+    const cmd = yield { el: getCell(grid, row, col), row, col }
+    if (cmd !== null && typeof cmd === 'object') {
+      if (cmd.row !== undefined) rowCmd = cmd.row
+      else if (!('col' in cmd)) rowCmd = cmd
+      if (cmd.col !== undefined) colCmd = cmd.col
+      else if (!('row' in cmd)) colCmd = cmd
+    } else {
+      rowCmd = cmd
+      colCmd = cmd
+    }
+  }
+}
