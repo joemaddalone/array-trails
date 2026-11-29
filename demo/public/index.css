@@ -23,8 +23,17 @@ body {
   background-color: red;
   color: #fff;
 }
+.el.tail {
+  background-color: #ff9999;
+  color: #fff;
+}
 #bounce,
-#snake {
+#snake,
+#spiral,
+#diagonal,
+#perimeter,
+#compose,
+#ribbon {
   display: flex;
   flex-direction: column;
 }
