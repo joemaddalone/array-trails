@@ -1,0 +1,30 @@
+/* src/styles.css */
+body {
+  font-family: monospace;
+}
+#root {
+  display: flex;
+  flex-direction: column;
+}
+#root div {
+  display: flex;
+}
+.el {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  width: 25px;
+  height: 25px;
+  background-color: #fff;
+  color: #000;
+  outline: 1px solid #ddd;
+}
+.el.active {
+  background-color: red;
+  color: #fff;
+}
+#bounce,
+#snake {
+  display: flex;
+  flex-direction: column;
+}
