@@ -215,6 +215,72 @@
     const cols = rows > 0 && Array.isArray(grid[0]) ? grid[0].length : 0;
     return {rows, cols};
   };
+  var buildRings = (rows, cols) => {
+    const rings = [];
+    let start = 0;
+    for (let top = 0, bottom = rows - 1, left = 0, right = cols - 1; top <= bottom && left <= right; top++, bottom--, left++, right--) {
+      const width = right - left + 1;
+      const height = bottom - top + 1;
+      let count;
+      if (height === 1) {
+        count = width;
+      } else if (width === 1) {
+        count = height;
+      } else {
+        count = 2 * width + 2 * height - 4;
+      }
+      rings.push({top, left, bottom, right, width, height, count, start});
+      start += count;
+    }
+    return rings;
+  };
+  var ringCell = (ring, index, clockwise) => {
+    const {top, left, bottom, right, width, height} = ring;
+    let i = index;
+    if (height === 1) {
+      return {row: top, col: clockwise ? left + i : right - i};
+    }
+    if (width === 1) {
+      return {row: clockwise ? top + i : bottom - i, col: left};
+    }
+    if (clockwise) {
+      if (i < width)
+        return {row: top, col: left + i};
+      i -= width;
+      if (i < height - 1)
+        return {row: top + 1 + i, col: right};
+      i -= height - 1;
+      if (i < width - 1)
+        return {row: bottom, col: right - 1 - i};
+      i -= width - 1;
+      return {row: bottom - 1 - i, col: left};
+    }
+    if (i < height)
+      return {row: top + i, col: left};
+    i -= height;
+    if (i < width - 1)
+      return {row: bottom, col: left + 1 + i};
+    i -= width - 1;
+    if (i < height - 1)
+      return {row: bottom - 1 - i, col: right};
+    i -= height - 1;
+    return {row: top, col: right - 1 - i};
+  };
+  var findRing = (rings, index) => {
+    let lo = 0;
+    let hi = rings.length - 1;
+    while (lo < hi) {
+      const mid = lo + hi >> 1;
+      if (index < rings[mid].start) {
+        hi = mid - 1;
+      } else if (index >= rings[mid].start + rings[mid].count) {
+        lo = mid + 1;
+      } else {
+        return rings[mid];
+      }
+    }
+    return rings[lo];
+  };
   var resolveIndex = (step, total, period, mode) => {
     let index = step;
     if (mode === "scan" && period > 1) {
@@ -270,6 +336,216 @@
       step += stepStride;
     }
   };
+  var spiral = function* (grid, {direction = "cw", inward = true, mode = "cycle", step: initialStep = 1} = {}) {
+    const {rows, cols} = getGridDimensions(grid);
+    if (rows === 0 || cols === 0)
+      return;
+    const rings = buildRings(rows, cols);
+    const last = rings[rings.length - 1];
+    const total = last.start + last.count;
+    const period = total > 1 ? 2 * total - 2 : 1;
+    let currentInward = inward;
+    let currentDir = direction;
+    const currentMode = mode;
+    let stepStride = typeof initialStep === "number" ? initialStep : 1;
+    let step = 0;
+    let cmd;
+    while (true) {
+      if (cmd !== void 0 && cmd !== null) {
+        const parsed = parseCommand(cmd);
+        if (parsed) {
+          if (parsed.reverse)
+            currentInward = !currentInward;
+          if (parsed.dir === "cw" || parsed.dir === "ccw")
+            currentDir = parsed.dir;
+          if (parsed.step !== void 0)
+            stepStride = parsed.step;
+        }
+      }
+      const clockwise = currentInward ? currentDir !== "ccw" : currentDir === "ccw";
+      let index = resolveIndex(step, total, period, currentMode);
+      if (!currentInward)
+        index = total - 1 - index;
+      const ring = findRing(rings, index);
+      const {row, col} = ringCell(ring, index - ring.start, clockwise);
+      cmd = yield {el: getCell(grid, row, col), row, col};
+      step += stepStride;
+    }
+  };
+  var diagonal = function* (grid, {direction = "f", zigzag = true, mode = "cycle", step: initialStep = 1} = {}) {
+    const {rows, cols} = getGridDimensions(grid);
+    if (rows === 0 || cols === 0)
+      return;
+    const stripeCount = rows + cols - 1;
+    const first = direction === "r" ? cols - 1 : 0;
+    const stripes = [];
+    let start = 0;
+    for (let v = 0; v < stripeCount; v++) {
+      const s = (first + v) % stripeCount;
+      const lo = Math.max(0, s - cols + 1);
+      const size = Math.min(rows - 1, s) - lo + 1;
+      stripes.push({s, lo, size, start, ascending: zigzag ? s % 2 === 1 : false});
+      start += size;
+    }
+    const total = start;
+    const period = total > 1 ? 2 * total - 2 : 1;
+    let currentMode = mode;
+    let stepStride = typeof initialStep === "number" ? initialStep : 1;
+    let step = 0;
+    let cmd;
+    while (true) {
+      if (cmd !== void 0 && cmd !== null) {
+        const parsed = parseCommand(cmd);
+        if (parsed) {
+          if (parsed.reverse)
+            currentMode = currentMode === "cycle" ? "scan" : "cycle";
+          if (parsed.step !== void 0)
+            stepStride = parsed.step;
+        }
+      }
+      const index = resolveIndex(step, total, period, currentMode);
+      let i = 0;
+      while (i < stripes.length - 1 && index >= stripes[i].start + stripes[i].size) {
+        i++;
+      }
+      const stripe = stripes[i];
+      const offset = index - stripe.start;
+      const row = stripe.ascending ? stripe.lo + offset : stripe.lo + stripe.size - 1 - offset;
+      const col = stripe.s - row;
+      cmd = yield {el: getCell(grid, row, col), row, col};
+      step += stepStride;
+    }
+  };
+  var perimeter = function* (grid, {direction = "cw", ring = 0, startingCorner = "tl", step: initialStep = 1} = {}) {
+    const {rows, cols} = getGridDimensions(grid);
+    if (rows === 0 || cols === 0)
+      return;
+    const rings = buildRings(rows, cols);
+    if (!Number.isInteger(ring) || ring < 0 || ring >= rings.length)
+      return;
+    let currentRingIdx = ring;
+    const currentDir = direction;
+    let stepStride = typeof initialStep === "number" ? initialStep : 1;
+    let target = rings[currentRingIdx];
+    let clockwise = currentDir !== "ccw";
+    const corners = {
+      tl: {row: target.top, col: target.left},
+      tr: {row: target.top, col: target.right},
+      br: {row: target.bottom, col: target.right},
+      bl: {row: target.bottom, col: target.left}
+    };
+    const corner = corners[startingCorner] || corners.tl;
+    let index = 0;
+    for (let i = 0; i < target.count; i++) {
+      const cell = ringCell(target, i, clockwise);
+      if (cell.row === corner.row && cell.col === corner.col) {
+        index = i;
+        break;
+      }
+    }
+    let cmd;
+    while (true) {
+      if (cmd !== void 0 && cmd !== null) {
+        const parsed = parseCommand(cmd);
+        if (parsed) {
+          if (parsed.reverse) {
+            clockwise = !clockwise;
+          }
+          if (typeof parsed.ring === "number" && Number.isInteger(parsed.ring) && parsed.ring >= 0 && parsed.ring < rings.length) {
+            currentRingIdx = parsed.ring;
+            target = rings[currentRingIdx];
+            index = 0;
+          }
+          if (parsed.step !== void 0)
+            stepStride = parsed.step;
+        }
+      }
+      const {row, col} = ringCell(target, index, clockwise);
+      cmd = yield {el: getCell(grid, row, col), row, col};
+      index = ((index + stepStride) % target.count + target.count) % target.count;
+    }
+  };
+  var toIterator = (trail) => {
+    if (trail === null || trail === void 0)
+      return null;
+    if (typeof trail.next === "function")
+      return trail;
+    if (typeof trail[Symbol.iterator] === "function")
+      return trail[Symbol.iterator]();
+    return null;
+  };
+  var coordOf = (value, primary) => {
+    if (typeof value === "number")
+      return Number.isFinite(value) ? value : 0;
+    if (value === null || typeof value !== "object")
+      return 0;
+    const preferred = value[primary];
+    if (typeof preferred === "number" && Number.isFinite(preferred))
+      return preferred;
+    const other = value[primary === "row" ? "col" : "row"];
+    if (typeof other === "number" && Number.isFinite(other))
+      return other;
+    return 0;
+  };
+  var clampCoord = (value, max) => {
+    if (!Number.isFinite(value))
+      return 0;
+    return Math.max(0, Math.min(max, Math.trunc(value)));
+  };
+  var ribbon = function* (trail, length = 1) {
+    const iter = toIterator(trail);
+    if (iter === null)
+      return;
+    let capacity = Number.isFinite(length) ? Math.floor(length) : 1;
+    if (capacity < 1)
+      capacity = 1;
+    const history = [];
+    let cmd;
+    while (true) {
+      const {value, done} = iter.next(cmd);
+      if (done)
+        return;
+      history.unshift(value);
+      if (history.length > capacity)
+        history.pop();
+      cmd = yield history.slice();
+    }
+  };
+  var compose2D = function* (grid, rowTrail, colTrail) {
+    const {rows, cols} = getGridDimensions(grid);
+    if (rows === 0 || cols === 0)
+      return;
+    const rowIter = toIterator(rowTrail);
+    const colIter = toIterator(colTrail);
+    if (rowIter === null || colIter === null)
+      return;
+    const maxRow = rows - 1;
+    const maxCol = cols - 1;
+    let rowCmd;
+    let colCmd;
+    while (true) {
+      const rowStep = rowIter.next(rowCmd);
+      const colStep = colIter.next(colCmd);
+      if (rowStep.done || colStep.done)
+        return;
+      const row = clampCoord(coordOf(rowStep.value, "row"), maxRow);
+      const col = clampCoord(coordOf(colStep.value, "col"), maxCol);
+      const cmd = yield {el: getCell(grid, row, col), row, col};
+      if (cmd !== null && typeof cmd === "object") {
+        if (cmd.row !== void 0)
+          rowCmd = cmd.row;
+        else if (!("col" in cmd))
+          rowCmd = cmd;
+        if (cmd.col !== void 0)
+          colCmd = cmd.col;
+        else if (!("row" in cmd))
+          colCmd = cmd;
+      } else {
+        rowCmd = cmd;
+        colCmd = cmd;
+      }
+    }
+  };
 
   // src/index.js
   var $ = document.querySelector.bind(document);
@@ -285,16 +561,39 @@
   var cycler = cycle(arr1);
   var bouncer = bounce(arr2);
   var snaker = snake([arr2[0], arr2[1], arr2[2]]);
+  var spiraler = spiral(arr2);
+  var diagonaler = diagonal(arr2);
+  var perimeterer = perimeter(arr2);
+  var composer = compose2D(arr2, scan([0, 1, 2, 3]), cycle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]));
+  var ribboner = ribbon(snake(arr2), 5);
   var animate = () => {
     const scanEl = scanner.next().value.el;
     const cycleEl = cycler.next().value.el;
     const bounceEl = bouncer.next().value.el;
     const snakeEl = snaker.next().value.el;
-    $$(".el").forEach((e) => e.classList.remove("active"));
+    const spiralEl = spiraler.next().value.el;
+    const diagonalEl = diagonaler.next().value.el;
+    const perimeterEl = perimeterer.next().value.el;
+    const composeEl = composer.next().value.el;
+    const ribbonSteps = ribboner.next().value;
+    $$(".el").forEach((e) => {
+      e.classList.remove("active");
+      e.classList.remove("tail");
+    });
     $(`#scan .el-${scanEl}`).classList.add("active");
     $(`#cycle .el-${cycleEl}`).classList.add("active");
     $(`#bounce .el-${bounceEl}`).classList.add("active");
     $(`#snake .el-${snakeEl}`).classList.add("active");
+    $(`#spiral .el-${spiralEl}`).classList.add("active");
+    $(`#diagonal .el-${diagonalEl}`).classList.add("active");
+    $(`#perimeter .el-${perimeterEl}`).classList.add("active");
+    $(`#compose .el-${composeEl}`).classList.add("active");
+    ribbonSteps.forEach((step, idx) => {
+      const el = $(`#ribbon .el-${step.el}`);
+      if (el) {
+        el.classList.add(idx === 0 ? "active" : "tail");
+      }
+    });
     setTimeout(function() {
       requestAnimationFrame(animate);
     }, 150);
