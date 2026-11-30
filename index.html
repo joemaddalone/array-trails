@@ -3,432 +3,362 @@
   <head>
     <title>Array Trails Demo</title>
     <meta charset="UTF-8" />
-    <link rel="stylesheet" href="index.css">
+    <link
+      rel="stylesheet"
+      href="//cdnjs.cloudflare.com/ajax/libs/semantic-ui/2.5.0/semantic.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="//cdnjs.cloudflare.com/ajax/libs/highlight.js/9.12.0/styles/default.min.css"
+    />
+    <script src="https://semantic-ui.com/javascript/library/highlight.min.js"></script>
+    <link rel="stylesheet" href="index.css" />
+    <style>
+      .ui.segment pre {
+        width: 100%;
+        margin: 0;
+        overflow-x: auto;
+      }
+    </style>
   </head>
 
   <body>
     <div id="root">
-      <h1>Cycle</h1>
-      <div id="cycle">
-        <div class="flex-center el el-0">0</div>
-        <div class="flex-center el el-1">1</div>
-        <div class="flex-center el el-2">2</div>
-        <div class="flex-center el el-3">3</div>
-        <div class="flex-center el el-4">4</div>
-        <div class="flex-center el el-5">5</div>
-        <div class="flex-center el el-6">6</div>
-      </div>
-      <h1>Scan</h1>
-      <div id="scan">
-        <div class="flex-center el el-0">0</div>
-        <div class="flex-center el el-1">1</div>
-        <div class="flex-center el el-2">2</div>
-        <div class="flex-center el el-3">3</div>
-        <div class="flex-center el el-4">4</div>
-        <div class="flex-center el el-5">5</div>
-        <div class="flex-center el el-6">6</div>
-      </div>
-      <h1>Bounce</h1>
-      <div id="bounce">
-        <div>
-          <div class="flex-center el el-A">A</div>
-          <div class="flex-center el el-B">B</div>
-          <div class="flex-center el el-C">C</div>
-          <div class="flex-center el el-D">D</div>
-          <div class="flex-center el el-E">E</div>
-          <div class="flex-center el el-F">F</div>
-          <div class="flex-center el el-G">G</div>
-          <div class="flex-center el el-H">H</div>
-          <div class="flex-center el el-I">I</div>
-          <div class="flex-center el el-J">J</div>
-          <div class="flex-center el el-K">K</div>
-          <div class="flex-center el el-L">L</div>
-        </div>
-        <div>
-          <div class="flex-center el el-M">M</div>
-          <div class="flex-center el el-N">N</div>
-          <div class="flex-center el el-O">O</div>
-          <div class="flex-center el el-P">P</div>
-          <div class="flex-center el el-Q">Q</div>
-          <div class="flex-center el el-R">R</div>
-          <div class="flex-center el el-S">S</div>
-          <div class="flex-center el el-T">T</div>
-          <div class="flex-center el el-U">U</div>
-          <div class="flex-center el el-V">V</div>
-          <div class="flex-center el el-W">W</div>
-          <div class="flex-center el el-X">X</div>
-        </div>
-        <div>
-          <div class="flex-center el el-Y">Y</div>
-          <div class="flex-center el el-Z">Z</div>
-          <div class="flex-center el el-a">a</div>
-          <div class="flex-center el el-b">b</div>
-          <div class="flex-center el el-c">c</div>
-          <div class="flex-center el el-d">d</div>
-          <div class="flex-center el el-e">e</div>
-          <div class="flex-center el el-f">f</div>
-          <div class="flex-center el el-g">g</div>
-          <div class="flex-center el el-h">h</div>
-          <div class="flex-center el el-i">i</div>
-          <div class="flex-center el el-j">j</div>
-        </div>
-        <div>
-          <div class="flex-center el el-k">k</div>
-          <div class="flex-center el el-l">l</div>
-          <div class="flex-center el el-m">m</div>
-          <div class="flex-center el el-n">n</div>
-          <div class="flex-center el el-o">o</div>
-          <div class="flex-center el el-p">p</div>
-          <div class="flex-center el el-q">q</div>
-          <div class="flex-center el el-r">r</div>
-          <div class="flex-center el el-s">s</div>
-          <div class="flex-center el el-t">t</div>
-          <div class="flex-center el el-u">u</div>
-          <div class="flex-center el el-v">v</div>
+      <h1>array-trails</h1>
+
+      <h2 class="ui-header">Cycle</h2>
+      <div class="ui segment">
+        <div class="ui two row middle aligned grid">
+          <div class="centered row">
+            <div id="cycle" style="padding: 10px"></div>
+          </div>
+          <div class="ui horizontal divider">
+            &darr;
+          </div>
+          <div class="row">
+            <pre><code class="js">
+import { cycle } from "array-trails";
+
+const arr1 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const cycler = cycle(arr1);
+
+const animate = () => {
+  $$("#cycle .el").forEach((e) => e.classList.remove("active"));
+
+  const cycleEl = cycler.next().value.el;
+  $(`#cycle .el-${cycleEl}`).classList.add("active");
+
+  setTimeout(() => requestAnimationFrame(animate), 100);
+};
+
+requestAnimationFrame(animate);
+</code></pre>
+          </div>
         </div>
       </div>
-      <h1>Snake</h1>
-      <div id="snake">
-        <div>
-          <div class="flex-center el el-A">A</div>
-          <div class="flex-center el el-B">B</div>
-          <div class="flex-center el el-C">C</div>
-          <div class="flex-center el el-D">D</div>
-          <div class="flex-center el el-E">E</div>
-          <div class="flex-center el el-F">F</div>
-          <div class="flex-center el el-G">G</div>
-          <div class="flex-center el el-H">H</div>
-          <div class="flex-center el el-I">I</div>
-          <div class="flex-center el el-J">J</div>
-          <div class="flex-center el el-K">K</div>
-          <div class="flex-center el el-L">L</div>
-        </div>
-        <div>
-          <div class="flex-center el el-M">M</div>
-          <div class="flex-center el el-N">N</div>
-          <div class="flex-center el el-O">O</div>
-          <div class="flex-center el el-P">P</div>
-          <div class="flex-center el el-Q">Q</div>
-          <div class="flex-center el el-R">R</div>
-          <div class="flex-center el el-S">S</div>
-          <div class="flex-center el el-T">T</div>
-          <div class="flex-center el el-U">U</div>
-          <div class="flex-center el el-V">V</div>
-          <div class="flex-center el el-W">W</div>
-          <div class="flex-center el el-X">X</div>
-        </div>
-        <div>
-          <div class="flex-center el el-Y">Y</div>
-          <div class="flex-center el el-Z">Z</div>
-          <div class="flex-center el el-a">a</div>
-          <div class="flex-center el el-b">b</div>
-          <div class="flex-center el el-c">c</div>
-          <div class="flex-center el el-d">d</div>
-          <div class="flex-center el el-e">e</div>
-          <div class="flex-center el el-f">f</div>
-          <div class="flex-center el el-g">g</div>
-          <div class="flex-center el el-h">h</div>
-          <div class="flex-center el el-i">i</div>
-          <div class="flex-center el el-j">j</div>
+
+      <h2 class="ui-header">Scan</h2>
+      <div class="ui segment">
+        <div class="ui two row middle aligned grid">
+          <div class="centered row">
+            <div id="scan" style="padding: 10px"></div>
+          </div>
+          <div class="ui horizontal divider">
+            &darr;
+          </div>
+          <div class="row">
+            <pre><code class="js">
+import { scan } from "array-trails";
+
+const arr1 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const scanner = scan(arr1);
+
+const animate = () => {
+  $$("#scan .el").forEach((e) => e.classList.remove("active"));
+
+  const scanEl = scanner.next().value.el;
+  $(`#scan .el-${scanEl}`).classList.add("active");
+
+  setTimeout(() => requestAnimationFrame(animate), 100);
+};
+
+requestAnimationFrame(animate);
+</code></pre>
+          </div>
         </div>
       </div>
-      <h1>Spiral</h1>
-      <div id="spiral">
-        <div>
-          <div class="flex-center el el-A">A</div>
-          <div class="flex-center el el-B">B</div>
-          <div class="flex-center el el-C">C</div>
-          <div class="flex-center el el-D">D</div>
-          <div class="flex-center el el-E">E</div>
-          <div class="flex-center el el-F">F</div>
-          <div class="flex-center el el-G">G</div>
-          <div class="flex-center el el-H">H</div>
-          <div class="flex-center el el-I">I</div>
-          <div class="flex-center el el-J">J</div>
-          <div class="flex-center el el-K">K</div>
-          <div class="flex-center el el-L">L</div>
-        </div>
-        <div>
-          <div class="flex-center el el-M">M</div>
-          <div class="flex-center el el-N">N</div>
-          <div class="flex-center el el-O">O</div>
-          <div class="flex-center el el-P">P</div>
-          <div class="flex-center el el-Q">Q</div>
-          <div class="flex-center el el-R">R</div>
-          <div class="flex-center el el-S">S</div>
-          <div class="flex-center el el-T">T</div>
-          <div class="flex-center el el-U">U</div>
-          <div class="flex-center el el-V">V</div>
-          <div class="flex-center el el-W">W</div>
-          <div class="flex-center el el-X">X</div>
-        </div>
-        <div>
-          <div class="flex-center el el-Y">Y</div>
-          <div class="flex-center el el-Z">Z</div>
-          <div class="flex-center el el-a">a</div>
-          <div class="flex-center el el-b">b</div>
-          <div class="flex-center el el-c">c</div>
-          <div class="flex-center el el-d">d</div>
-          <div class="flex-center el el-e">e</div>
-          <div class="flex-center el el-f">f</div>
-          <div class="flex-center el el-g">g</div>
-          <div class="flex-center el el-h">h</div>
-          <div class="flex-center el el-i">i</div>
-          <div class="flex-center el el-j">j</div>
-        </div>
-        <div>
-          <div class="flex-center el el-k">k</div>
-          <div class="flex-center el el-l">l</div>
-          <div class="flex-center el el-m">m</div>
-          <div class="flex-center el el-n">n</div>
-          <div class="flex-center el el-o">o</div>
-          <div class="flex-center el el-p">p</div>
-          <div class="flex-center el el-q">q</div>
-          <div class="flex-center el el-r">r</div>
-          <div class="flex-center el el-s">s</div>
-          <div class="flex-center el el-t">t</div>
-          <div class="flex-center el el-u">u</div>
-          <div class="flex-center el el-v">v</div>
+
+      <h2 class="ui-header">Bounce</h2>
+      <div class="ui segment">
+        <div class="ui two row middle aligned grid">
+          <div class="centered row">
+            <div id="bounce" style="padding: 10px"></div>
+          </div>
+          <div class="ui horizontal divider">
+            &darr;
+          </div>
+          <div class="row">
+            <pre><code class="js">
+import { bounce } from "array-trails";
+
+const arr2 = [
+  ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"],
+  ["M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X"],
+  ["Y", "Z", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j"],
+  ["k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v"],
+];
+const bouncer = bounce(arr2);
+
+const animate = () => {
+  $$("#bounce .el").forEach((e) => e.classList.remove("active"));
+
+  const bounceEl = bouncer.next().value.el;
+  $(`#bounce .el-${bounceEl}`).classList.add("active");
+
+  setTimeout(() => requestAnimationFrame(animate), 100);
+};
+
+requestAnimationFrame(animate);
+</code></pre>
+          </div>
         </div>
       </div>
-      <h1>Diagonal</h1>
-      <div id="diagonal">
-        <div>
-          <div class="flex-center el el-A">A</div>
-          <div class="flex-center el el-B">B</div>
-          <div class="flex-center el el-C">C</div>
-          <div class="flex-center el el-D">D</div>
-          <div class="flex-center el el-E">E</div>
-          <div class="flex-center el el-F">F</div>
-          <div class="flex-center el el-G">G</div>
-          <div class="flex-center el el-H">H</div>
-          <div class="flex-center el el-I">I</div>
-          <div class="flex-center el el-J">J</div>
-          <div class="flex-center el el-K">K</div>
-          <div class="flex-center el el-L">L</div>
-        </div>
-        <div>
-          <div class="flex-center el el-M">M</div>
-          <div class="flex-center el el-N">N</div>
-          <div class="flex-center el el-O">O</div>
-          <div class="flex-center el el-P">P</div>
-          <div class="flex-center el el-Q">Q</div>
-          <div class="flex-center el el-R">R</div>
-          <div class="flex-center el el-S">S</div>
-          <div class="flex-center el el-T">T</div>
-          <div class="flex-center el el-U">U</div>
-          <div class="flex-center el el-V">V</div>
-          <div class="flex-center el el-W">W</div>
-          <div class="flex-center el el-X">X</div>
-        </div>
-        <div>
-          <div class="flex-center el el-Y">Y</div>
-          <div class="flex-center el el-Z">Z</div>
-          <div class="flex-center el el-a">a</div>
-          <div class="flex-center el el-b">b</div>
-          <div class="flex-center el el-c">c</div>
-          <div class="flex-center el el-d">d</div>
-          <div class="flex-center el el-e">e</div>
-          <div class="flex-center el el-f">f</div>
-          <div class="flex-center el el-g">g</div>
-          <div class="flex-center el el-h">h</div>
-          <div class="flex-center el el-i">i</div>
-          <div class="flex-center el el-j">j</div>
-        </div>
-        <div>
-          <div class="flex-center el el-k">k</div>
-          <div class="flex-center el el-l">l</div>
-          <div class="flex-center el el-m">m</div>
-          <div class="flex-center el el-n">n</div>
-          <div class="flex-center el el-o">o</div>
-          <div class="flex-center el el-p">p</div>
-          <div class="flex-center el el-q">q</div>
-          <div class="flex-center el el-r">r</div>
-          <div class="flex-center el el-s">s</div>
-          <div class="flex-center el el-t">t</div>
-          <div class="flex-center el el-u">u</div>
-          <div class="flex-center el el-v">v</div>
+
+      <h2 class="ui-header">Snake</h2>
+      <div class="ui segment">
+        <div class="ui two row middle aligned grid">
+          <div class="centered row">
+            <div id="snake" style="padding: 10px"></div>
+          </div>
+          <div class="ui horizontal divider">
+            &darr;
+          </div>
+          <div class="row">
+            <pre><code class="js">
+import { snake } from "array-trails";
+
+const arr2 = [
+  ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"],
+  ["M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X"],
+  ["Y", "Z", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j"],
+  ["k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v"],
+];
+const snaker = snake(arr2);
+
+const animate = () => {
+  $$("#snake .el").forEach((e) => e.classList.remove("active"));
+
+  const snakeEl = snaker.next().value.el;
+  $(`#snake .el-${snakeEl}`).classList.add("active");
+
+  setTimeout(() => requestAnimationFrame(animate), 100);
+};
+
+requestAnimationFrame(animate);
+</code></pre>
+          </div>
         </div>
       </div>
-      <h1>Perimeter</h1>
-      <div id="perimeter">
-        <div>
-          <div class="flex-center el el-A">A</div>
-          <div class="flex-center el el-B">B</div>
-          <div class="flex-center el el-C">C</div>
-          <div class="flex-center el el-D">D</div>
-          <div class="flex-center el el-E">E</div>
-          <div class="flex-center el el-F">F</div>
-          <div class="flex-center el el-G">G</div>
-          <div class="flex-center el el-H">H</div>
-          <div class="flex-center el el-I">I</div>
-          <div class="flex-center el el-J">J</div>
-          <div class="flex-center el el-K">K</div>
-          <div class="flex-center el el-L">L</div>
-        </div>
-        <div>
-          <div class="flex-center el el-M">M</div>
-          <div class="flex-center el el-N">N</div>
-          <div class="flex-center el el-O">O</div>
-          <div class="flex-center el el-P">P</div>
-          <div class="flex-center el el-Q">Q</div>
-          <div class="flex-center el el-R">R</div>
-          <div class="flex-center el el-S">S</div>
-          <div class="flex-center el el-T">T</div>
-          <div class="flex-center el el-U">U</div>
-          <div class="flex-center el el-V">V</div>
-          <div class="flex-center el el-W">W</div>
-          <div class="flex-center el el-X">X</div>
-        </div>
-        <div>
-          <div class="flex-center el el-Y">Y</div>
-          <div class="flex-center el el-Z">Z</div>
-          <div class="flex-center el el-a">a</div>
-          <div class="flex-center el el-b">b</div>
-          <div class="flex-center el el-c">c</div>
-          <div class="flex-center el el-d">d</div>
-          <div class="flex-center el el-e">e</div>
-          <div class="flex-center el el-f">f</div>
-          <div class="flex-center el el-g">g</div>
-          <div class="flex-center el el-h">h</div>
-          <div class="flex-center el el-i">i</div>
-          <div class="flex-center el el-j">j</div>
-        </div>
-        <div>
-          <div class="flex-center el el-k">k</div>
-          <div class="flex-center el el-l">l</div>
-          <div class="flex-center el el-m">m</div>
-          <div class="flex-center el el-n">n</div>
-          <div class="flex-center el el-o">o</div>
-          <div class="flex-center el el-p">p</div>
-          <div class="flex-center el el-q">q</div>
-          <div class="flex-center el el-r">r</div>
-          <div class="flex-center el el-s">s</div>
-          <div class="flex-center el el-t">t</div>
-          <div class="flex-center el el-u">u</div>
-          <div class="flex-center el el-v">v</div>
+
+      <h2 class="ui-header">Spiral</h2>
+      <div class="ui segment">
+        <div class="ui two row middle aligned grid">
+          <div class="centered row">
+            <div id="spiral" style="padding: 10px"></div>
+          </div>
+          <div class="ui horizontal divider">
+            &darr;
+          </div>
+          <div class="row">
+            <pre><code class="js">
+import { spiral } from "array-trails";
+
+const arr2 = [
+  ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"],
+  ["M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X"],
+  ["Y", "Z", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j"],
+  ["k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v"],
+];
+const spiraler = spiral(arr2);
+
+const animate = () => {
+  $$("#spiral .el").forEach((e) => e.classList.remove("active"));
+
+  const spiralEl = spiraler.next().value.el;
+  $(`#spiral .el-${spiralEl}`).classList.add("active");
+
+  setTimeout(() => requestAnimationFrame(animate), 100);
+};
+
+requestAnimationFrame(animate);
+</code></pre>
+          </div>
         </div>
       </div>
-      <h1>Compose 2D</h1>
-      <div id="compose">
-        <div>
-          <div class="flex-center el el-A">A</div>
-          <div class="flex-center el el-B">B</div>
-          <div class="flex-center el el-C">C</div>
-          <div class="flex-center el el-D">D</div>
-          <div class="flex-center el el-E">E</div>
-          <div class="flex-center el el-F">F</div>
-          <div class="flex-center el el-G">G</div>
-          <div class="flex-center el el-H">H</div>
-          <div class="flex-center el el-I">I</div>
-          <div class="flex-center el el-J">J</div>
-          <div class="flex-center el el-K">K</div>
-          <div class="flex-center el el-L">L</div>
-        </div>
-        <div>
-          <div class="flex-center el el-M">M</div>
-          <div class="flex-center el el-N">N</div>
-          <div class="flex-center el el-O">O</div>
-          <div class="flex-center el el-P">P</div>
-          <div class="flex-center el el-Q">Q</div>
-          <div class="flex-center el el-R">R</div>
-          <div class="flex-center el el-S">S</div>
-          <div class="flex-center el el-T">T</div>
-          <div class="flex-center el el-U">U</div>
-          <div class="flex-center el el-V">V</div>
-          <div class="flex-center el el-W">W</div>
-          <div class="flex-center el el-X">X</div>
-        </div>
-        <div>
-          <div class="flex-center el el-Y">Y</div>
-          <div class="flex-center el el-Z">Z</div>
-          <div class="flex-center el el-a">a</div>
-          <div class="flex-center el el-b">b</div>
-          <div class="flex-center el el-c">c</div>
-          <div class="flex-center el el-d">d</div>
-          <div class="flex-center el el-e">e</div>
-          <div class="flex-center el el-f">f</div>
-          <div class="flex-center el el-g">g</div>
-          <div class="flex-center el el-h">h</div>
-          <div class="flex-center el el-i">i</div>
-          <div class="flex-center el el-j">j</div>
-        </div>
-        <div>
-          <div class="flex-center el el-k">k</div>
-          <div class="flex-center el el-l">l</div>
-          <div class="flex-center el el-m">m</div>
-          <div class="flex-center el el-n">n</div>
-          <div class="flex-center el el-o">o</div>
-          <div class="flex-center el el-p">p</div>
-          <div class="flex-center el el-q">q</div>
-          <div class="flex-center el el-r">r</div>
-          <div class="flex-center el el-s">s</div>
-          <div class="flex-center el el-t">t</div>
-          <div class="flex-center el el-u">u</div>
-          <div class="flex-center el el-v">v</div>
+
+      <h2 class="ui-header">Diagonal</h2>
+      <div class="ui segment">
+        <div class="ui two row middle aligned grid">
+          <div class="centered row">
+            <div id="diagonal" style="padding: 10px"></div>
+          </div>
+          <div class="ui horizontal divider">
+            &darr;
+          </div>
+          <div class="row">
+            <pre><code class="js">
+import { diagonal } from "array-trails";
+
+const arr2 = [
+  ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"],
+  ["M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X"],
+  ["Y", "Z", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j"],
+  ["k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v"],
+];
+const diagonaler = diagonal(arr2);
+
+const animate = () => {
+  $$("#diagonal .el").forEach((e) => e.classList.remove("active"));
+
+  const diagonalEl = diagonaler.next().value.el;
+  $(`#diagonal .el-${diagonalEl}`).classList.add("active");
+
+  setTimeout(() => requestAnimationFrame(animate), 100);
+};
+
+requestAnimationFrame(animate);
+</code></pre>
+          </div>
         </div>
       </div>
-      <h1>Ribbon</h1>
-      <div id="ribbon">
-        <div>
-          <div class="flex-center el el-A">A</div>
-          <div class="flex-center el el-B">B</div>
-          <div class="flex-center el el-C">C</div>
-          <div class="flex-center el el-D">D</div>
-          <div class="flex-center el el-E">E</div>
-          <div class="flex-center el el-F">F</div>
-          <div class="flex-center el el-G">G</div>
-          <div class="flex-center el el-H">H</div>
-          <div class="flex-center el el-I">I</div>
-          <div class="flex-center el el-J">J</div>
-          <div class="flex-center el el-K">K</div>
-          <div class="flex-center el el-L">L</div>
+
+      <h2 class="ui-header">Perimeter</h2>
+      <div class="ui segment">
+        <div class="ui two row middle aligned grid">
+          <div class="centered row">
+            <div id="perimeter" style="padding: 10px"></div>
+          </div>
+          <div class="ui horizontal divider">
+            &darr;
+          </div>
+          <div class="row">
+            <pre><code class="js">
+import { perimeter } from "array-trails";
+
+const arr2 = [
+  ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"],
+  ["M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X"],
+  ["Y", "Z", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j"],
+  ["k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v"],
+];
+const perimeterer = perimeter(arr2);
+
+const animate = () => {
+  $$("#perimeter .el").forEach((e) => e.classList.remove("active"));
+
+  const perimeterEl = perimeterer.next().value.el;
+  $(`#perimeter .el-${perimeterEl}`).classList.add("active");
+
+  setTimeout(() => requestAnimationFrame(animate), 100);
+};
+
+requestAnimationFrame(animate);
+</code></pre>
+          </div>
         </div>
-        <div>
-          <div class="flex-center el el-M">M</div>
-          <div class="flex-center el el-N">N</div>
-          <div class="flex-center el el-O">O</div>
-          <div class="flex-center el el-P">P</div>
-          <div class="flex-center el el-Q">Q</div>
-          <div class="flex-center el el-R">R</div>
-          <div class="flex-center el el-S">S</div>
-          <div class="flex-center el el-T">T</div>
-          <div class="flex-center el el-U">U</div>
-          <div class="flex-center el el-V">V</div>
-          <div class="flex-center el el-W">W</div>
-          <div class="flex-center el el-X">X</div>
+      </div>
+
+      <h2 class="ui-header">Compose 2D</h2>
+      <div class="ui segment">
+        <div class="ui two row middle aligned grid">
+          <div class="centered row">
+            <div id="compose" style="padding: 10px"></div>
+          </div>
+          <div class="ui horizontal divider">
+            &darr;
+          </div>
+          <div class="row">
+            <pre><code class="js">
+import { compose2D, scan, cycle } from "array-trails";
+
+const arr2 = [
+  ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"],
+  ["M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X"],
+  ["Y", "Z", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j"],
+  ["k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v"],
+];
+
+// scan drives the row index (0-3), cycle drives the column index (0-11)
+const composer = compose2D(
+  arr2,
+  scan([0, 1, 2, 3]),
+  cycle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
+);
+
+const animate = () => {
+  $$("#compose .el").forEach((e) => e.classList.remove("active"));
+
+  const composeEl = composer.next().value.el;
+  $(`#compose .el-${composeEl}`).classList.add("active");
+
+  setTimeout(() => requestAnimationFrame(animate), 100);
+};
+
+requestAnimationFrame(animate);
+</code></pre>
+          </div>
         </div>
-        <div>
-          <div class="flex-center el el-Y">Y</div>
-          <div class="flex-center el el-Z">Z</div>
-          <div class="flex-center el el-a">a</div>
-          <div class="flex-center el el-b">b</div>
-          <div class="flex-center el el-c">c</div>
-          <div class="flex-center el el-d">d</div>
-          <div class="flex-center el el-e">e</div>
-          <div class="flex-center el el-f">f</div>
-          <div class="flex-center el el-g">g</div>
-          <div class="flex-center el el-h">h</div>
-          <div class="flex-center el el-i">i</div>
-          <div class="flex-center el el-j">j</div>
-        </div>
-        <div>
-          <div class="flex-center el el-k">k</div>
-          <div class="flex-center el el-l">l</div>
-          <div class="flex-center el el-m">m</div>
-          <div class="flex-center el el-n">n</div>
-          <div class="flex-center el el-o">o</div>
-          <div class="flex-center el el-p">p</div>
-          <div class="flex-center el el-q">q</div>
-          <div class="flex-center el el-r">r</div>
-          <div class="flex-center el el-s">s</div>
-          <div class="flex-center el el-t">t</div>
-          <div class="flex-center el el-u">u</div>
-          <div class="flex-center el el-v">v</div>
+      </div>
+
+      <h2 class="ui-header">Ribbon</h2>
+      <div class="ui segment">
+        <div class="ui two row middle aligned grid">
+          <div class="centered row">
+            <div id="ribbon" style="padding: 10px"></div>
+          </div>
+          <div class="ui horizontal divider">
+            &darr;
+          </div>
+          <div class="row">
+            <pre><code class="js">
+import { ribbon, snake } from "array-trails";
+
+const arr2 = [
+  ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"],
+  ["M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X"],
+  ["Y", "Z", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j"],
+  ["k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v"],
+];
+
+// ribbon yields the last 5 steps, newest first
+const ribboner = ribbon(snake(arr2), 5);
+
+const animate = () => {
+  $$("#ribbon .el").forEach((e) => {
+    e.classList.remove("active");
+    e.classList.remove("tail");
+  });
+
+  ribboner.next().value.forEach((step, idx) => {
+    const el = $(`#ribbon .el-${step.el}`);
+    if (el) {
+      el.classList.add(idx === 0 ? "active" : "tail");
+    }
+  });
+
+  setTimeout(() => requestAnimationFrame(animate), 100);
+};
+
+requestAnimationFrame(animate);
+</code></pre>
+          </div>
         </div>
       </div>
     </div>
 
+    <script>
+      hljs.initHighlightingOnLoad();
+    </script>
     <script src="index.js"></script>
   </body>
 </html>
