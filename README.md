@@ -4,7 +4,7 @@ Traverse arrays in interesting ways.
 
 ## Demo
 
-https://codesandbox.io/s/array-trails-w56uck?file=/src/index.js
+https://joemaddalone.github.io/array-trails
 
 ## Installation
 
