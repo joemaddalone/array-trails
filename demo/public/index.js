@@ -550,21 +550,69 @@
   // src/index.js
   var $ = document.querySelector.bind(document);
   var $$ = document.querySelectorAll.bind(document);
-  var arr1 = [0, 1, 2, 3, 4, 5, 6];
+  var arr1 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   var arr2 = [
     ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"],
     ["M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X"],
     ["Y", "Z", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j"],
     ["k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v"]
   ];
+  var scanContainer = $(`#scan`);
+  var cycleContainer = $(`#cycle`);
+  var bounceContainer = $(`#bounce`);
+  var snakeContainer = $(`#snake`);
+  var spiralContainer = $(`#spiral`);
+  var diagonalContainer = $(`#diagonal`);
+  var perimeterContainer = $(`#perimeter`);
+  var composeContainer = $(`#compose`);
+  var ribbonContainer = $(`#ribbon`);
+  var buildUI = () => {
+    const numFrag = () => {
+      const d1 = document.createDocumentFragment();
+      arr1.forEach((_, i) => {
+        const d = document.createElement("div");
+        d.innerText = i;
+        d.classList.add("flex-center");
+        d.classList.add("el");
+        d.classList.add(`el-${i}`);
+        d1.appendChild(d);
+      });
+      return d1;
+    };
+    const letterFrag = () => {
+      const d1 = document.createDocumentFragment();
+      arr2.forEach((c, i) => {
+        const d = document.createElement("div");
+        c.forEach((e, i2) => {
+          const ed = document.createElement("div");
+          ed.innerText = e;
+          ed.classList.add("flex-center");
+          ed.classList.add("el");
+          ed.classList.add(`el-${e}`);
+          d.appendChild(ed);
+        });
+        d1.appendChild(d);
+      });
+      return d1;
+    };
+    cycleContainer.appendChild(numFrag());
+    scanContainer.appendChild(numFrag());
+    bounceContainer.appendChild(letterFrag());
+    snakeContainer.appendChild(letterFrag());
+    spiralContainer.appendChild(letterFrag());
+    diagonalContainer.appendChild(letterFrag());
+    perimeterContainer.appendChild(letterFrag());
+    composeContainer.appendChild(letterFrag());
+    ribbonContainer.appendChild(letterFrag());
+  };
   var scanner = scan(arr1);
   var cycler = cycle(arr1);
   var bouncer = bounce(arr2);
-  var snaker = snake([arr2[0], arr2[1], arr2[2]]);
+  var snaker = snake([arr2[0], arr2[1], arr2[2], arr2[3]]);
   var spiraler = spiral(arr2);
   var diagonaler = diagonal(arr2);
   var perimeterer = perimeter(arr2);
-  var composer = compose2D(arr2, scan([0, 1, 2, 3]), cycle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]));
+  var composer = compose2D(arr2, cycle([0, 1, 2, 3]), cycle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]));
   var ribboner = ribbon(snake(arr2), 5);
   var animate = () => {
     const scanEl = scanner.next().value.el;
@@ -594,9 +642,8 @@
         el.classList.add(idx === 0 ? "active" : "tail");
       }
     });
-    setTimeout(function() {
-      requestAnimationFrame(animate);
-    }, 150);
+    setTimeout(() => requestAnimationFrame(animate), 100);
   };
+  buildUI();
   requestAnimationFrame(animate);
 })();

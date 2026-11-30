@@ -3,6 +3,9 @@ body {
 }
 
 #root {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 10px;
   display: flex;
   flex-direction: column;
 }
@@ -41,4 +44,6 @@ body {
 #ribbon {
   display: flex;
   flex-direction: column;
+  justify-content: start;
+  align-items: start;
 }
